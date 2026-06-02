@@ -1,0 +1,1194 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>수면 기록</title>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Noto+Sans+KR:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#070B18;
+  --bg2:#0C1220;
+  --surface:#111827;
+  --surface2:#18243A;
+  --surface3:#1E2D47;
+  --indigo:#4F46E5;
+  --indigo-light:rgba(79,70,229,0.15);
+  --indigo-border:rgba(79,70,229,0.3);
+  --lavender:#8B7CF8;
+  --lavender-light:rgba(139,124,248,0.12);
+  --lavender-border:rgba(139,124,248,0.28);
+  --moonlight:#C8D6F0;
+  --moonlight2:#8FA3C8;
+  --gold:#E8C97A;
+  --gold-light:rgba(232,201,122,0.12);
+  --gold-border:rgba(232,201,122,0.28);
+  --rose:#F4829A;
+  --rose-light:rgba(244,130,154,0.12);
+  --teal:#4ECDC4;
+  --teal-light:rgba(78,205,196,0.1);
+  --text:#E8EFF8;
+  --text2:#8FA3C8;
+  --text3:#3D5278;
+  --border:rgba(139,124,248,0.1);
+  --border2:rgba(139,124,248,0.2);
+  --r:16px;
+  --r-sm:10px;
+}
+
+html{scroll-behavior:smooth}
+body{
+  font-family:'Noto Sans KR',sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  min-height:100vh;
+  overflow-x:hidden;
+}
+
+/* STARFIELD */
+.stars-canvas{
+  position:fixed;inset:0;
+  pointer-events:none;z-index:0;opacity:0.6;
+}
+
+/* HEADER */
+.header{
+  position:sticky;top:0;z-index:60;
+  background:rgba(7,11,24,0.85);
+  backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border);
+  padding:0 1.25rem;height:54px;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.logo{display:flex;align-items:center;gap:10px}
+.logo-moon{font-size:20px;filter:drop-shadow(0 0 8px rgba(232,201,122,0.6))}
+.logo-text{
+  font-family:'Libre Baskerville',serif;
+  font-size:1.15rem;font-weight:700;
+  color:var(--moonlight);letter-spacing:0.03em;
+}
+.logo-text em{color:var(--gold);font-style:italic}
+.header-time{
+  font-size:11px;color:var(--text3);
+  font-family:'Noto Sans KR',sans-serif;
+}
+
+/* TABS */
+.tabs{
+  display:flex;gap:0;
+  background:rgba(7,11,24,0.8);
+  border-bottom:1px solid var(--border);
+  padding:0 1.25rem;
+  position:sticky;top:54px;z-index:55;
+  backdrop-filter:blur(12px);
+}
+.tab{
+  padding:11px 16px;border:none;background:none;
+  font-family:'Noto Sans KR',sans-serif;font-size:13px;
+  color:var(--text3);cursor:pointer;
+  border-bottom:2px solid transparent;
+  transition:all 0.18s;
+}
+.tab.active{color:var(--lavender);border-bottom-color:var(--lavender)}
+.tab:hover:not(.active){color:var(--text2)}
+
+/* MAIN */
+.content{max-width:720px;margin:0 auto;padding:1.5rem 1.25rem;position:relative;z-index:1}
+
+/* SECTION LABEL */
+.sec{
+  font-size:10px;font-weight:500;letter-spacing:0.14em;
+  text-transform:uppercase;color:var(--text3);
+  margin-bottom:12px;display:flex;align-items:center;gap:8px;
+}
+.sec::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* LOG FORM CARD */
+.form-card{
+  background:var(--surface);
+  border:1px solid var(--border2);
+  border-radius:var(--r);
+  overflow:hidden;margin-bottom:1.25rem;
+}
+.form-card-hd{
+  padding:14px 18px;
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+  background:var(--surface2);
+}
+.form-card-title{
+  font-family:'Libre Baskerville',serif;
+  font-size:1rem;color:var(--moonlight);font-weight:700;
+}
+.form-card-sub{font-size:12px;color:var(--text3)}
+.form-body{padding:18px}
+
+/* TIME PICKERS */
+.time-grid{
+  display:grid;grid-template-columns:1fr 1fr;gap:12px;
+  margin-bottom:16px;
+}
+.time-field label{
+  display:block;font-size:11px;letter-spacing:0.08em;
+  text-transform:uppercase;color:var(--text3);
+  margin-bottom:6px;
+}
+.time-input-wrap{
+  background:var(--surface2);
+  border:1.5px solid var(--border2);
+  border-radius:var(--r-sm);
+  display:flex;align-items:center;gap:8px;
+  padding:0 12px;height:46px;
+  transition:border-color 0.15s;
+}
+.time-input-wrap:focus-within{border-color:var(--lavender-border)}
+.time-icon{font-size:16px}
+.time-input-wrap input[type="time"]{
+  flex:1;background:none;border:none;outline:none;
+  font-family:'Libre Baskerville',serif;
+  font-size:1.15rem;color:var(--moonlight);
+  cursor:pointer;
+}
+
+/* DATE FIELD */
+.date-field{margin-bottom:16px}
+.date-field label{
+  display:block;font-size:11px;letter-spacing:0.08em;
+  text-transform:uppercase;color:var(--text3);margin-bottom:6px;
+}
+.date-input-wrap{
+  background:var(--surface2);border:1.5px solid var(--border2);
+  border-radius:var(--r-sm);display:flex;align-items:center;gap:8px;
+  padding:0 12px;height:42px;transition:border-color 0.15s;
+}
+.date-input-wrap:focus-within{border-color:var(--lavender-border)}
+.date-input-wrap input[type="date"]{
+  flex:1;background:none;border:none;outline:none;
+  font-family:'Noto Sans KR',sans-serif;font-size:14px;
+  color:var(--text);cursor:pointer;
+}
+
+/* QUALITY STARS */
+.quality-row{margin-bottom:16px}
+.quality-label{
+  font-size:11px;letter-spacing:0.08em;text-transform:uppercase;
+  color:var(--text3);margin-bottom:8px;display:flex;
+  align-items:center;justify-content:space-between;
+}
+.quality-label span{color:var(--gold);font-size:13px}
+.stars-row{display:flex;gap:6px}
+.star-btn{
+  font-size:22px;cursor:pointer;
+  opacity:0.25;transition:all 0.15s;filter:grayscale(1);
+}
+.star-btn.lit{opacity:1;filter:none;transform:scale(1.1)}
+.star-btn:hover{opacity:0.7}
+
+/* FACTORS */
+.factors-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));
+  gap:6px;margin-bottom:16px;
+}
+.factor-chip{
+  padding:7px 10px;border-radius:20px;
+  border:1px solid var(--border2);background:var(--surface2);
+  font-size:12px;color:var(--text2);
+  cursor:pointer;transition:all 0.15s;
+  display:flex;align-items:center;gap:5px;
+  user-select:none;
+}
+.factor-chip:hover{border-color:var(--border2);color:var(--text)}
+.factor-chip.sel{
+  background:var(--lavender-light);
+  border-color:var(--lavender-border);color:var(--lavender);
+}
+.factor-chip .fci{font-size:14px}
+
+/* NOTE */
+.note-wrap{
+  background:var(--surface2);border:1.5px solid var(--border);
+  border-radius:var(--r-sm);overflow:hidden;
+}
+.note-wrap textarea{
+  width:100%;background:none;border:none;outline:none;
+  padding:12px;font-family:'Noto Sans KR',sans-serif;
+  font-size:13px;color:var(--text);line-height:1.6;
+  resize:vertical;min-height:70px;
+}
+.note-wrap textarea::placeholder{color:var(--text3)}
+.note-wrap:focus-within{border-color:var(--lavender-border)}
+
+/* DURATION BADGE */
+.duration-badge{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:4px 12px;border-radius:20px;
+  background:var(--gold-light);border:1px solid var(--gold-border);
+  font-family:'Libre Baskerville',serif;font-size:13px;
+  color:var(--gold);margin-bottom:14px;
+}
+
+/* FORM FOOTER */
+.form-footer{
+  display:flex;gap:10px;padding:14px 18px;
+  border-top:1px solid var(--border);background:var(--surface2);
+}
+.btn{
+  padding:10px 20px;border-radius:var(--r-sm);
+  font-family:'Noto Sans KR',sans-serif;font-size:13px;
+  cursor:pointer;transition:all 0.15s;border:none;
+}
+.btn-ghost{
+  background:transparent;border:1px solid var(--border2);color:var(--text2);
+}
+.btn-ghost:hover{background:var(--surface3);color:var(--text)}
+.btn-primary{
+  flex:1;background:var(--lavender);color:#fff;font-weight:500;
+  font-size:14px;
+}
+.btn-primary:hover{filter:brightness(1.1)}
+.btn-primary:active{transform:scale(0.98)}
+
+/* SLEEP ENTRY CARD */
+.entry-card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r);margin-bottom:10px;overflow:hidden;
+  transition:border-color 0.2s;animation:fadeUp 0.3s ease;
+}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.entry-card:hover{border-color:var(--border2)}
+.entry-card-body{display:flex;align-items:flex-start;gap:14px;padding:14px 16px}
+.entry-moon-icon{
+  width:42px;height:42px;border-radius:12px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:20px;flex-shrink:0;
+}
+.entry-main{flex:1;min-width:0}
+.entry-date{
+  font-size:11px;color:var(--text3);margin-bottom:3px;
+  font-family:'Noto Sans KR';
+}
+.entry-times{
+  font-family:'Libre Baskerville',serif;
+  font-size:1rem;color:var(--moonlight);margin-bottom:6px;
+}
+.entry-chips{display:flex;flex-wrap:wrap;gap:5px}
+.entry-chip{
+  font-size:11px;padding:2px 8px;
+  border-radius:20px;border:1px solid var(--border2);
+  color:var(--text3);background:var(--surface2);
+}
+.entry-right{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex-shrink:0}
+.entry-dur{
+  font-family:'Libre Baskerville',serif;
+  font-size:1.4rem;font-weight:700;color:var(--moonlight);line-height:1;
+}
+.entry-dur-unit{font-size:11px;color:var(--text3);text-align:right}
+.entry-quality{display:flex;gap:2px}
+.entry-star{font-size:12px;opacity:0.3}
+.entry-star.lit{opacity:1}
+.entry-actions{display:flex;gap:5px}
+.act-btn{
+  width:26px;height:26px;border-radius:6px;
+  border:1px solid var(--border);background:transparent;
+  color:var(--text3);cursor:pointer;font-size:12px;
+  display:flex;align-items:center;justify-content:center;
+  transition:all 0.15s;
+}
+.act-btn:hover{background:var(--surface2);color:var(--text)}
+.act-btn.del:hover{background:var(--rose-light);border-color:rgba(244,130,154,0.3);color:var(--rose)}
+.entry-note-row{
+  padding:8px 16px;border-top:1px solid var(--border);
+  font-size:12px;color:var(--text2);
+  font-style:italic;line-height:1.5;
+}
+
+/* WEEKLY VISUAL */
+.week-visual{
+  background:var(--surface);border:1px solid var(--border2);
+  border-radius:var(--r);padding:18px;margin-bottom:12px;
+}
+.week-chart-wrap{display:flex;align-items:flex-end;gap:6px;height:120px;margin-bottom:8px}
+.week-bar-col{
+  flex:1;display:flex;flex-direction:column;
+  align-items:center;justify-content:flex-end;gap:4px;height:100%;
+}
+.week-bar{
+  width:100%;border-radius:6px 6px 0 0;
+  transition:height 0.5s cubic-bezier(.4,0,.2,1);
+  position:relative;min-height:2px;
+}
+.week-bar-label{font-size:10px;color:var(--text3);text-align:center}
+.week-bar-val{font-size:10px;color:var(--text2);text-align:center}
+.goal-line{
+  border-top:1px dashed rgba(232,201,122,0.3);
+  margin-bottom:4px;position:relative;
+}
+.goal-line span{
+  position:absolute;right:0;top:-8px;
+  font-size:9px;color:var(--gold);opacity:0.6;
+}
+.week-labels{display:flex;gap:6px}
+.week-labels span{flex:1;text-align:center;font-size:10px;color:var(--text3)}
+
+/* STATS ROW */
+.stats-row{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));
+  gap:10px;margin-bottom:12px;
+}
+.stat-card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r-sm);padding:14px;text-align:center;
+}
+.stat-val{
+  font-family:'Libre Baskerville',serif;
+  font-size:1.7rem;font-weight:700;line-height:1;margin-bottom:4px;
+}
+.stat-lbl{font-size:11px;color:var(--text3)}
+
+/* CHART CARD */
+.chart-card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r);padding:16px;margin-bottom:12px;
+}
+.chart-title{
+  font-family:'Libre Baskerville',serif;
+  font-size:0.95rem;color:var(--moonlight);margin-bottom:14px;
+  display:flex;justify-content:space-between;align-items:center;
+}
+.chart-title span{font-size:11px;color:var(--text3);font-family:'Noto Sans KR'}
+canvas{display:block;width:100%!important}
+
+/* SLEEP DEBT INDICATOR */
+.debt-card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r);padding:16px;margin-bottom:12px;
+  display:flex;align-items:center;gap:16px;
+}
+.debt-gauge{
+  position:relative;width:80px;height:80px;flex-shrink:0;
+}
+.debt-text{flex:1}
+.debt-title{
+  font-family:'Libre Baskerville',serif;
+  font-size:1rem;color:var(--moonlight);margin-bottom:4px;
+}
+.debt-desc{font-size:12px;color:var(--text2);line-height:1.6}
+
+/* SLEEP PHASE VIZ */
+.phase-card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r);padding:16px;margin-bottom:12px;
+}
+.phase-bar-wrap{
+  display:flex;height:28px;border-radius:6px;overflow:hidden;
+  margin:10px 0 6px;
+}
+.phase-seg{
+  display:flex;align-items:center;justify-content:center;
+  font-size:9px;color:rgba(255,255,255,0.7);
+  transition:width 0.5s ease;font-weight:500;
+}
+.phase-legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px}
+.phase-leg-item{
+  display:flex;align-items:center;gap:5px;
+  font-size:11px;color:var(--text2);
+}
+.phase-dot{width:8px;height:8px;border-radius:2px;flex-shrink:0}
+
+/* CALENDAR */
+.cal-card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r);padding:16px;margin-bottom:12px;
+}
+.cal-header{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:14px;
+}
+.cal-title{
+  font-family:'Libre Baskerville',serif;font-size:1rem;color:var(--moonlight);
+}
+.cal-nav-btn{
+  width:28px;height:28px;border-radius:6px;
+  border:1px solid var(--border2);background:var(--surface2);
+  color:var(--text2);cursor:pointer;font-size:14px;
+  display:flex;align-items:center;justify-content:center;transition:all 0.15s;
+}
+.cal-nav-btn:hover{background:var(--surface3);color:var(--text)}
+.cal-grid{
+  display:grid;grid-template-columns:repeat(7,1fr);gap:4px;
+}
+.cal-cell{
+  aspect-ratio:1;border-radius:8px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:11px;color:var(--text3);
+}
+.cal-cell.hd{font-size:9px;color:var(--text3)}
+.cal-cell.has-data{
+  cursor:pointer;transition:all 0.15s;
+  background:var(--lavender-light);
+  border:1px solid var(--lavender-border);
+  color:var(--lavender);font-weight:500;
+}
+.cal-cell.has-data:hover{background:rgba(139,124,248,0.2)}
+.cal-cell.today{
+  border:1px solid var(--gold-border);color:var(--gold);
+}
+.cal-cell.has-data.today{
+  background:var(--gold-light);border-color:var(--gold-border);color:var(--gold);
+}
+
+/* INSIGHT CARD */
+.insight-card{
+  background:linear-gradient(135deg,rgba(79,70,229,0.1),rgba(139,124,248,0.05));
+  border:1px solid var(--indigo-border);
+  border-radius:var(--r);padding:16px;margin-bottom:12px;
+}
+.insight-icon{font-size:20px;margin-bottom:8px}
+.insight-title{
+  font-family:'Libre Baskerville',serif;
+  font-size:0.95rem;color:var(--lavender);margin-bottom:6px;
+}
+.insight-text{font-size:13px;color:var(--text2);line-height:1.7}
+
+/* EMPTY */
+.empty{text-align:center;padding:3rem 1rem;color:var(--text3)}
+.empty-icon{font-size:2.5rem;opacity:0.2;margin-bottom:12px}
+.empty-title{font-family:'Libre Baskerville',serif;font-size:1.1rem;color:var(--text2);margin-bottom:4px}
+.empty-sub{font-size:12px}
+
+/* BOTTOM NAV */
+.bottom-nav{
+  position:fixed;bottom:0;left:0;right:0;
+  background:rgba(7,11,24,0.95);
+  border-top:1px solid var(--border);
+  display:flex;padding:8px 0 max(8px,env(safe-area-inset-bottom));
+  z-index:60;backdrop-filter:blur(12px);
+}
+.nav-item{
+  flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;
+  cursor:pointer;border:none;background:none;padding:4px;transition:all 0.15s;
+}
+.nav-item .ni{font-size:18px;opacity:0.35;transition:opacity 0.15s}
+.nav-item .nl{font-size:10px;color:var(--text3);transition:color 0.15s;font-family:'Noto Sans KR'}
+.nav-item.active .ni{opacity:1}
+.nav-item.active .nl{color:var(--lavender)}
+
+/* TOAST */
+.toast{
+  position:fixed;bottom:80px;left:50%;
+  transform:translateX(-50%) translateY(12px);
+  background:var(--surface2);
+  border:1px solid var(--border2);color:var(--text);
+  padding:9px 18px;border-radius:20px;font-size:13px;
+  z-index:200;opacity:0;transition:all 0.25s ease;
+  white-space:nowrap;pointer-events:none;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* BOTTOM PADDING */
+.pb{padding-bottom:5rem}
+</style>
+</head>
+<body>
+
+<canvas class="stars-canvas" id="starsCanvas"></canvas>
+
+<header class="header">
+  <div class="logo">
+    <div class="logo-moon">🌙</div>
+    <div class="logo-text">Luna<em>log</em></div>
+  </div>
+  <div class="header-time" id="headerClock"></div>
+</header>
+
+<div class="tabs">
+  <button class="tab active" onclick="showPanel('log',this)">기록</button>
+  <button class="tab" onclick="showPanel('history',this)">히스토리</button>
+  <button class="tab" onclick="showPanel('analysis',this)">분석</button>
+  <button class="tab" onclick="showPanel('calendar',this)">캘린더</button>
+</div>
+
+<!-- PANELS -->
+<div class="pb" id="panel-log">
+  <div class="content">
+
+    <!-- LOG FORM -->
+    <div class="sec">오늘의 수면 기록</div>
+    <div class="form-card">
+      <div class="form-card-hd">
+        <div class="form-card-title">새 수면 기록</div>
+        <div class="form-card-sub" id="durationLabel">시간 입력 후 자동 계산</div>
+      </div>
+      <div class="form-body">
+        <div class="date-field">
+          <label>날짜 (잠든 날)</label>
+          <div class="date-input-wrap">
+            <span>📅</span>
+            <input type="date" id="f-date">
+          </div>
+        </div>
+        <div class="time-grid">
+          <div class="time-field">
+            <label>취침 시간</label>
+            <div class="time-input-wrap">
+              <span class="time-icon">🌙</span>
+              <input type="time" id="f-sleep" oninput="calcDuration()">
+            </div>
+          </div>
+          <div class="time-field">
+            <label>기상 시간</label>
+            <div class="time-input-wrap">
+              <span class="time-icon">☀️</span>
+              <input type="time" id="f-wake" oninput="calcDuration()">
+            </div>
+          </div>
+        </div>
+        <div id="durBadge"></div>
+
+        <div class="quality-row">
+          <div class="quality-label">수면의 질 <span id="qualityLabel">—</span></div>
+          <div class="stars-row" id="starsRow">
+            <span class="star-btn" data-v="1" onclick="setStar(1)">⭐</span>
+            <span class="star-btn" data-v="2" onclick="setStar(2)">⭐</span>
+            <span class="star-btn" data-v="3" onclick="setStar(3)">⭐</span>
+            <span class="star-btn" data-v="4" onclick="setStar(4)">⭐</span>
+            <span class="star-btn" data-v="5" onclick="setStar(5)">⭐</span>
+          </div>
+        </div>
+
+        <div style="margin-bottom:14px">
+          <div class="sec" style="margin-bottom:8px">수면에 영향을 준 요인</div>
+          <div class="factors-grid" id="factorsGrid"></div>
+        </div>
+
+        <div>
+          <div class="sec" style="margin-bottom:8px">메모</div>
+          <div class="note-wrap">
+            <textarea id="f-note" placeholder="꿈, 수면 중 깸, 특이사항..."></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="form-footer">
+        <button class="btn btn-ghost" onclick="resetForm()">초기화</button>
+        <button class="btn btn-primary" onclick="saveEntry()">기록 저장</button>
+      </div>
+    </div>
+
+    <!-- RECENT -->
+    <div class="sec">최근 기록</div>
+    <div id="recentList"></div>
+  </div>
+</div>
+
+<div class="pb" id="panel-history" style="display:none">
+  <div class="content">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+      <div class="sec" style="margin:0;flex:1">전체 기록</div>
+      <button class="btn btn-ghost" style="font-size:12px;padding:6px 12px"
+        onclick="if(confirm('모든 기록을 삭제할까요?')){entries=[];save();renderAll()}">
+        전체 삭제
+      </button>
+    </div>
+    <div id="historyList"></div>
+  </div>
+</div>
+
+<div class="pb" id="panel-analysis" style="display:none">
+  <div class="content" id="analysisContent"></div>
+</div>
+
+<div class="pb" id="panel-calendar" style="display:none">
+  <div class="content">
+    <div class="cal-card">
+      <div class="cal-header">
+        <div class="cal-title" id="calTitle"></div>
+        <div style="display:flex;gap:6px">
+          <button class="cal-nav-btn" onclick="changeMonth(-1)">‹</button>
+          <button class="cal-nav-btn" onclick="changeMonth(1)">›</button>
+        </div>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+    </div>
+    <div id="calDetail"></div>
+  </div>
+</div>
+
+<!-- BOTTOM NAV -->
+<nav class="bottom-nav">
+  <button class="nav-item active" onclick="showPanel('log',null,this)">
+    <span class="ni">📝</span><span class="nl">기록</span>
+  </button>
+  <button class="nav-item" onclick="showPanel('history',null,this)">
+    <span class="ni">📋</span><span class="nl">히스토리</span>
+  </button>
+  <button class="nav-item" onclick="showPanel('analysis',null,this)">
+    <span class="ni">📊</span><span class="nl">분석</span>
+  </button>
+  <button class="nav-item" onclick="showPanel('calendar',null,this)">
+    <span class="ni">🗓️</span><span class="nl">캘린더</span>
+  </button>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+// ─────────────────────────────────────────────────────────
+// STARFIELD
+// ─────────────────────────────────────────────────────────
+(function(){
+  const c=document.getElementById('starsCanvas');
+  const ctx=c.getContext('2d');
+  let stars=[];
+  function resize(){c.width=innerWidth;c.height=innerHeight;makeStars()}
+  function makeStars(){
+    stars=[];
+    const n=Math.min(200,Math.floor(c.width*c.height/6000));
+    for(let i=0;i<n;i++) stars.push({
+      x:Math.random()*c.width,y:Math.random()*c.height,
+      r:Math.random()*1.2+0.2,
+      a:Math.random(),da:(Math.random()-0.5)*0.005,
+    });
+  }
+  function draw(){
+    ctx.clearRect(0,0,c.width,c.height);
+    stars.forEach(s=>{
+      s.a+=s.da;
+      if(s.a<0||s.a>1)s.da*=-1;
+      ctx.beginPath();
+      ctx.arc(s.x,s.y,s.r,0,Math.PI*2);
+      ctx.fillStyle=`rgba(200,214,240,${s.a*0.7})`;
+      ctx.fill();
+    });
+    requestAnimationFrame(draw);
+  }
+  addEventListener('resize',resize);
+  resize();draw();
+})();
+
+// ─────────────────────────────────────────────────────────
+// DATA & HELPERS
+// ─────────────────────────────────────────────────────────
+const FACTORS = [
+  {id:'coffee',label:'카페인',icon:'☕'},
+  {id:'alcohol',label:'음주',icon:'🍺'},
+  {id:'exercise',label:'운동',icon:'🏃'},
+  {id:'stress',label:'스트레스',icon:'😰'},
+  {id:'phone',label:'스마트폰',icon:'📱'},
+  {id:'nap',label:'낮잠',icon:'😴'},
+  {id:'late_meal',label:'늦은 식사',icon:'🍽️'},
+  {id:'meditate',label:'명상',icon:'🧘'},
+  {id:'shower',label:'따뜻한 샤워',icon:'🚿'},
+  {id:'reading',label:'독서',icon:'📚'},
+];
+
+const QUALITY_LABELS = {1:'매우 나쁨',2:'나쁨',3:'보통',4:'좋음',5:'매우 좋음'};
+const PHASE_COLORS = {
+  awake:'rgba(244,130,154,0.8)',
+  light:'rgba(139,124,248,0.6)',
+  deep:'rgba(79,70,229,0.85)',
+  rem:'rgba(78,205,196,0.75)',
+};
+
+let entries = JSON.parse(localStorage.getItem('luna_entries_v2')||'[]');
+let selectedStars = 0;
+let selectedFactors = new Set();
+let calMonth = new Date();
+let chartInst = null, qualChartInst = null;
+let activePanel = 'log';
+
+function save(){localStorage.setItem('luna_entries_v2',JSON.stringify(entries))}
+
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2300);
+}
+
+function fmtDate(iso){
+  const d=new Date(iso);
+  return d.toLocaleDateString('ko-KR',{year:'numeric',month:'long',day:'numeric',weekday:'short'});
+}
+
+function fmtTime(t){
+  if(!t)return'—';
+  const [h,m]=t.split(':').map(Number);
+  return (h<12?'오전 ':'오후 ')+(h%12||12)+':'+String(m).padStart(2,'0');
+}
+
+function getDuration(sleep,wake){
+  if(!sleep||!wake)return null;
+  const [sh,sm]=sleep.split(':').map(Number);
+  const [wh,wm]=wake.split(':').map(Number);
+  let mins=(wh*60+wm)-(sh*60+sm);
+  if(mins<=0)mins+=24*60;
+  return mins;
+}
+
+function fmtDuration(mins){
+  if(!mins)return'—';
+  const h=Math.floor(mins/60);
+  const m=mins%60;
+  return h+'시간'+(m?(' '+m+'분'):'');
+}
+
+function moonIcon(quality){
+  if(!quality)return'🌑';
+  if(quality<=1)return'🌘';
+  if(quality<=2)return'🌗';
+  if(quality<=3)return'🌖';
+  if(quality<=4)return'🌕';
+  return'🌟';
+}
+
+function sleepColor(mins){
+  if(!mins)return'var(--text3)';
+  if(mins<300)return'var(--rose)';
+  if(mins<360)return'var(--gold)';
+  if(mins<=540)return'var(--teal)';
+  return'var(--lavender)';
+}
+
+// ─────────────────────────────────────────────────────────
+// CLOCK
+// ─────────────────────────────────────────────────────────
+function updateClock(){
+  const now=new Date();
+  document.getElementById('headerClock').textContent=
+    now.toLocaleDateString('ko-KR',{month:'short',day:'numeric'})+' '+
+    now.toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});
+}
+updateClock();setInterval(updateClock,30000);
+
+// ─────────────────────────────────────────────────────────
+// FORM INIT
+// ─────────────────────────────────────────────────────────
+function initForm(){
+  // date default: yesterday
+  const y=new Date();y.setDate(y.getDate()-1);
+  document.getElementById('f-date').value=y.toISOString().slice(0,10);
+  // time defaults
+  document.getElementById('f-sleep').value='23:00';
+  document.getElementById('f-wake').value='07:00';
+  calcDuration();
+
+  // factors
+  document.getElementById('factorsGrid').innerHTML=FACTORS.map(f=>`
+    <div class="factor-chip ${selectedFactors.has(f.id)?'sel':''}"
+      onclick="toggleFactor('${f.id}',this)">
+      <span class="fci">${f.icon}</span>${f.label}
+    </div>`).join('');
+}
+
+function calcDuration(){
+  const s=document.getElementById('f-sleep').value;
+  const w=document.getElementById('f-wake').value;
+  const mins=getDuration(s,w);
+  const badge=document.getElementById('durBadge');
+  const sub=document.getElementById('durationLabel');
+  if(mins){
+    badge.innerHTML=`<div class="duration-badge">🌙 ${fmtDuration(mins)} 수면</div>`;
+    sub.textContent=fmtDuration(mins);
+  }else{
+    badge.innerHTML='';sub.textContent='시간 입력 후 자동 계산';
+  }
+}
+
+function setStar(v){
+  selectedStars=v;
+  document.querySelectorAll('.star-btn').forEach(el=>{
+    const val=parseInt(el.dataset.v);
+    el.classList.toggle('lit',val<=v);
+  });
+  document.getElementById('qualityLabel').textContent=QUALITY_LABELS[v]||'—';
+}
+
+function toggleFactor(id,el){
+  if(selectedFactors.has(id))selectedFactors.delete(id);
+  else selectedFactors.add(id);
+  el.classList.toggle('sel',selectedFactors.has(id));
+}
+
+function resetForm(){
+  selectedStars=0;selectedFactors.clear();
+  document.querySelectorAll('.star-btn').forEach(el=>el.classList.remove('lit'));
+  document.getElementById('qualityLabel').textContent='—';
+  document.getElementById('f-note').value='';
+  initForm();
+}
+
+function saveEntry(){
+  const date=document.getElementById('f-date').value;
+  const sleep=document.getElementById('f-sleep').value;
+  const wake=document.getElementById('f-wake').value;
+  const mins=getDuration(sleep,wake);
+  if(!date||!sleep||!wake){toast('날짜와 취침/기상 시간을 입력해주세요');return}
+  if(!mins){toast('취침/기상 시간을 확인해주세요');return}
+
+  const entry={
+    id:Date.now().toString(36),
+    date,sleep,wake,
+    duration:mins,
+    quality:selectedStars||0,
+    factors:[...selectedFactors],
+    note:document.getElementById('f-note').value.trim(),
+    ts:new Date().toISOString(),
+  };
+
+  // remove existing entry for same date
+  entries=entries.filter(e=>e.date!==date);
+  entries.unshift(entry);
+  entries.sort((a,b)=>b.date.localeCompare(a.date));
+  save();resetForm();renderAll();
+  toast('✓ 수면 기록 저장됨');
+}
+
+// ─────────────────────────────────────────────────────────
+// RENDER ENTRY CARD
+// ─────────────────────────────────────────────────────────
+function renderCard(e,showDel=true){
+  const color=sleepColor(e.duration);
+  const factorLabels=e.factors.map(fid=>{
+    const f=FACTORS.find(x=>x.id===fid);
+    return f?`<span class="entry-chip">${f.icon} ${f.label}</span>`:'';
+  }).join('');
+  const stars='⭐'.repeat(e.quality||0);
+  const bg=e.quality>=4?'rgba(232,201,122,0.1)':e.quality>=3?'var(--lavender-light)':'rgba(244,130,154,0.06)';
+  const bc=e.quality>=4?'var(--gold-border)':e.quality>=3?'var(--lavender-border)':'rgba(244,130,154,0.15)';
+  return`<div class="entry-card">
+    <div class="entry-card-body">
+      <div class="entry-moon-icon" style="background:${bg};border:1px solid ${bc}">
+        ${moonIcon(e.quality)}
+      </div>
+      <div class="entry-main">
+        <div class="entry-date">${fmtDate(e.date)}</div>
+        <div class="entry-times">${fmtTime(e.sleep)} → ${fmtTime(e.wake)}</div>
+        ${factorLabels?`<div class="entry-chips">${factorLabels}</div>`:''}
+      </div>
+      <div class="entry-right">
+        <div>
+          <div class="entry-dur" style="color:${color}">${fmtDuration(e.duration)}</div>
+          <div class="entry-dur-unit">${e.quality?'★'.repeat(e.quality)+'☆'.repeat(5-e.quality):''}</div>
+        </div>
+        ${showDel?`<div class="entry-actions">
+          <button class="act-btn del" onclick="delEntry('${e.id}')">✕</button>
+        </div>`:''}
+      </div>
+    </div>
+    ${e.note?`<div class="entry-note-row">"${e.note}"</div>`:''}
+  </div>`;
+}
+
+function delEntry(id){
+  entries=entries.filter(e=>e.id!==id);
+  save();renderAll();toast('기록 삭제됨');
+}
+
+// ─────────────────────────────────────────────────────────
+// RENDER RECENT
+// ─────────────────────────────────────────────────────────
+function renderRecent(){
+  const c=document.getElementById('recentList');
+  if(!entries.length){
+    c.innerHTML=`<div class="empty">
+      <div class="empty-icon">🌑</div>
+      <div class="empty-title">아직 기록이 없어요</div>
+      <div class="empty-sub">위 양식을 채워 첫 수면을 기록해보세요</div>
+    </div>`;return;
+  }
+  c.innerHTML=entries.slice(0,5).map(e=>renderCard(e)).join('');
+}
+
+// ─────────────────────────────────────────────────────────
+// RENDER HISTORY
+// ─────────────────────────────────────────────────────────
+function renderHistory(){
+  const c=document.getElementById('historyList');
+  if(!entries.length){
+    c.innerHTML=`<div class="empty">
+      <div class="empty-icon">📋</div>
+      <div class="empty-title">기록 없음</div>
+      <div class="empty-sub">기록 탭에서 수면을 기록해보세요</div>
+    </div>`;return;
+  }
+  c.innerHTML=entries.map(e=>renderCard(e)).join('');
+}
+
+// ─────────────────────────────────────────────────────────
+// RENDER ANALYSIS
+// ─────────────────────────────────────────────────────────
+function renderAnalysis(){
+  const c=document.getElementById('analysisContent');
+  if(entries.length<2){
+    c.innerHTML=`<div class="empty" style="margin-top:2rem">
+      <div class="empty-icon">📊</div>
+      <div class="empty-title">분석 데이터 부족</div>
+      <div class="empty-sub">2개 이상의 기록이 필요합니다</div>
+    </div>`;return;
+  }
+
+  const recent=entries.slice(0,14);
+  const avgDur=Math.round(recent.reduce((a,e)=>a+e.duration,0)/recent.length);
+  const avgQ=recent.filter(e=>e.quality).length?
+    (recent.reduce((a,e)=>a+(e.quality||0),0)/recent.filter(e=>e.quality).length).toFixed(1):0;
+  const best=recent.reduce((a,b)=>b.duration>a.duration?b:a);
+  const worst=recent.reduce((a,b)=>b.duration<a.duration?b:a);
+
+  // Sleep debt (based on 8hr target)
+  const targetMins=480;
+  const totalDebt=recent.slice(0,7).reduce((a,e)=>a+(targetMins-e.duration),0);
+  const debtHrs=(totalDebt/60).toFixed(1);
+  const debtColor=totalDebt>120?'var(--rose)':totalDebt>0?'var(--gold)':'var(--teal)';
+
+  // Factor frequency
+  const factorCount={};
+  entries.forEach(e=>e.factors.forEach(f=>{factorCount[f]=(factorCount[f]||0)+1}));
+  const topFactors=Object.entries(factorCount).sort((a,b)=>b[1]-a[1]).slice(0,5);
+
+  // Insight
+  const avgSleepHr=recent.reduce((a,e)=>a+parseInt(e.sleep),0)/recent.length;
+  let insight='';
+  if(avgDur<360) insight='평균 수면 시간이 6시간 미만입니다. 성인 권장 수면은 7~9시간이에요. 취침 시간을 30분 앞당겨보세요.';
+  else if(avgDur>540) insight='평균 수면 시간이 9시간을 초과합니다. 과수면은 피로감을 오히려 늘릴 수 있어요.';
+  else if(parseFloat(avgQ)<3) insight='수면의 질이 낮게 기록되고 있어요. 카페인 섭취 시간을 오후 2시 이전으로 제한해보세요.';
+  else insight='전반적으로 양호한 수면 패턴을 유지하고 있어요. 현재 루틴을 지속하세요!';
+
+  // Week bars data (last 7)
+  const week7=[];
+  for(let i=6;i>=0;i--){
+    const d=new Date();d.setDate(d.getDate()-i);d.setHours(0,0,0,0);
+    const k=d.toISOString().slice(0,10);
+    const e=entries.find(x=>x.date===k);
+    week7.push({label:['일','월','화','수','목','금','토'][d.getDay()],entry:e});
+  }
+  const maxDur=Math.max(...week7.map(d=>d.entry?d.entry.duration:0),480);
+
+  c.innerHTML=`
+    <div class="sec">7일 수면 현황</div>
+    <div class="week-visual">
+      <div class="goal-line"><span>목표 8h</span></div>
+      <div class="week-chart-wrap" id="weekBars"></div>
+      <div class="week-labels">${week7.map(d=>`<span>${d.label}</span>`).join('')}</div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-val" style="color:var(--lavender)">${fmtDuration(avgDur)}</div>
+        <div class="stat-lbl">평균 수면</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val" style="color:var(--gold)">${avgQ}★</div>
+        <div class="stat-lbl">평균 수면 질</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val" style="color:${debtColor}">${totalDebt>0?'-':'+'}${Math.abs(debtHrs)}h</div>
+        <div class="stat-lbl">7일 수면 부채</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val" style="color:var(--teal)">${entries.length}</div>
+        <div class="stat-lbl">총 기록일</div>
+      </div>
+    </div>
+
+    <div class="sec">수면 시간 추이</div>
+    <div class="chart-card">
+      <div class="chart-title">수면 시간 <span>최근 14일</span></div>
+      <div style="position:relative;height:160px"><canvas id="trendChart"></canvas></div>
+    </div>
+
+    <div class="sec">수면 단계 추정</div>
+    <div class="phase-card">
+      <div class="chart-title" style="margin-bottom:4px">어젯밤 수면 단계 추정</div>
+      <div style="font-size:11px;color:var(--text3);margin-bottom:4px">수면 시간 기반 추정치 — 참고용</div>
+      <div class="phase-bar-wrap" id="phaseBar"></div>
+      <div class="phase-legend">
+        <div class="phase-leg-item"><div class="phase-dot" style="background:rgba(244,130,154,0.8)"></div>입면/각성</div>
+        <div class="phase-leg-item"><div class="phase-dot" style="background:rgba(139,124,248,0.6)"></div>얕은수면</div>
+        <div class="phase-leg-item"><div class="phase-dot" style="background:rgba(79,70,229,0.85)"></div>깊은수면</div>
+        <div class="phase-leg-item"><div class="phase-dot" style="background:rgba(78,205,196,0.75)"></div>REM</div>
+      </div>
+    </div>
+
+    <div class="sec">수면 인사이트</div>
+    <div class="insight-card">
+      <div class="insight-icon">💡</div>
+      <div class="insight-title">분석 결과</div>
+      <div class="insight-text">${insight}</div>
+    </div>
+
+    ${topFactors.length?`
+    <div class="sec">영향 요인 순위</div>
+    <div class="chart-card">
+      <div class="chart-title">자주 기록된 요인</div>
+      ${topFactors.map(([fid,cnt])=>{
+        const f=FACTORS.find(x=>x.id===fid);
+        if(!f)return'';
+        const pct=Math.round(cnt/entries.length*100);
+        return`<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+          <span style="font-size:14px;width:20px">${f.icon}</span>
+          <span style="font-size:13px;color:var(--text2);flex:1">${f.label}</span>
+          <div style="width:80px;height:4px;background:var(--surface3);border-radius:2px;overflow:hidden">
+            <div style="width:${pct}%;height:100%;background:var(--lavender);border-radius:2px"></div>
+          </div>
+          <span style="font-size:11px;color:var(--text3);width:24px;text-align:right">${cnt}</span>
+        </div>`;
+      }).join('')}
+    </div>`:''}
+  `;
+
+  // Draw week bars
+  const barsEl=document.getElementById('weekBars');
+  if(barsEl){
+    barsEl.innerHTML=week7.map(d=>{
+      const dur=d.entry?d.entry.duration:0;
+      const pct=dur?Math.max(4,Math.round(dur/maxDur*100)):4;
+      const col=sleepColor(dur);
+      return`<div class="week-bar-col">
+        <div class="week-bar-val">${dur?Math.round(dur/60*10)/10+'h':''}</div>
+        <div class="week-bar" style="height:${pct}%;background:${dur?col:'var(--surface3)'}"></div>
+        <div class="week-bar-label">${d.label}</div>
+      </div>`;
+    }).join('');
+  }
+
+  // Phase bar (based on last entry)
+  const lastEntry=entries[0];
+  if(lastEntry&&document.getElementById('phaseBar')){
+    const dur=lastEntry.duration;
+    // Rough estimation: awake 5%, light 50%, deep 25%, REM 20%
+    const segs=[
+      {label:'각성',pct:5,color:'rgba(244,130,154,0.8)'},
+      {label:'얕은수면',pct:50,color:'rgba(139,124,248,0.6)'},
+      {label:'깊은수면',pct:25,color:'rgba(79,70,229,0.85)'},
+      {label:'REM',pct:20,color:'rgba(78,205,196,0.75)'},
+    ];
+    document.getElementById('phaseBar').innerHTML=segs.map(s=>`
+      <div class="phase-seg" style="width:${s.pct}%;background:${s.color}">
+        ${s.pct>10?s.label:''}
+      </div>`).join('');
+  }
+
+  // Trend chart
+  const trendEl=document.getElementById('trendChart');
+  if(trendEl){
+    const data14=[];const labels14=[];
+    for(let i=13;i>=0;i--){
+      const d=new Date();d.setDate(d.getDate()-i);d.setHours(0,0,0,0);
+      const k=d.toISOString().slice(0,10);
+      const e=entries.find(x=>x.date===k);
+      labels14.push(i===0?'오늘':(d.getMonth()+1)+'/'+(d.getDate()));
+      data14.push(e?parseFloat((e.duration/60).toFixed(2)):null);
+    }
+    if(chartInst)chartInst.destroy();
+    chartInst=new Chart(trendEl,{
+      type:'line',
+      data:{
+        labels:labels14,
+        datasets:[
+          {label:'수면 시간(h)',data:data14,
+            borderColor:'rgba(139,124,248,0.9)',
+            backgroundColor:'rgba(139,124,248,0.07)',
+            tension:0.4,pointRadius:4,pointHoverRadius:6,
+            pointBackgroundColor:'rgba(139,124,248,1)',
+            spanGaps:true,fill:true},
+          {label:'목표 8h',data:new Array(14).fill(8),
+            borderColor:'rgba(232,201,122,0.3)',borderDash:[4,4],
+            borderWidth:1.5,pointRadius:0,tension:0,fill:false},
+        ]
+      },
+      options:{
+        responsive:true,maintainAspectRatio:false,
+        plugins:{
+          legend:{labels:{color:'#8FA3C8',font:{size:11},boxWidth:12,padding:14}},
+          tooltip:{backgroundColor:'#18243A',titleColor:'#E8EFF8',bodyColor:'#8FA3C8',
+            borderColor:'rgba(139,124,248,0.2)',borderWidth:1,
+            callbacks:{label:ctx=>`${ctx.dataset.label}: ${ctx.raw}h`}}
+        },
+        scales:{
+          x:{grid:{color:'rgba(139,124,248,0.05)'},
+            ticks:{color:'#3D5278',font:{size:10}}},
+          y:{min:0,max:12,grid:{color:'rgba(139,124,248,0.05)'},
+            ticks:{color:'#3D5278',font:{size:10},
+              callback:v=>v+'h'}}
+        }
+      }
+    });
+  }
+}
+
+// ─────────────────────────────────────────────────────────
+// RENDER CALENDAR
+// ─────────────────────────────────────────────────────────
+function renderCalendar(){
+  const y=calMonth.getFullYear(),m=calMonth.getMonth();
+  document.getElementById('calTitle').textContent=`${y}년 ${m+1}월`;
+  const first=new Date(y,m,1);
+  const last=new Date(y,m+1,0);
+  const todayStr=new Date().toISOString().slice(0,10);
+  let html=['일','월','화','수','목','금','토'].map(d=>`<div class="cal-cell hd">${d}</div>`).join('');
+  for(let i=0;i<first.getDay();i++) html+=`<div class="cal-cell"></div>`;
+  for(let d=1;d<=last.getDate();d++){
+    const dt=`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const e=entries.find(x=>x.date===dt);
+    const isToday=dt===todayStr;
+    const classes=['cal-cell',e?'has-data':'',isToday?'today':''].filter(Boolean).join(' ');
+    const style=e?`style="border-color:${sleepColor(e.duration)};color:${sleepColor(e.duration)};background:${sleepColor(e.duration)}22"`:'';
+    html+=`<div class="${classes}" ${style} ${e?`onclick="showCalDay('${dt}')" title="${fmtDuration(e.duration)}"`:''}>
+      ${d}
+    </div>`;
+  }
+  document.getElementById('calGrid').innerHTML=html;
+  document.getElementById('calDetail').innerHTML='';
+}
+
+function changeMonth(dir){
+  calMonth.setMonth(calMonth.getMonth()+dir);
+  renderCalendar();
+}
+
+function showCalDay(dt){
+  const e=entries.find(x=>x.date===dt);
+  if(!e)return;
+  document.getElementById('calDetail').innerHTML=`
+    <div class="sec">${fmtDate(dt)} 기록</div>
+    ${renderCard(e,false)}`;
+  document.getElementById('calDetail').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+// ─────────────────────────────────────────────────────────
+// PANEL SWITCHING
+// ─────────────────────────────────────────────────────────
+function showPanel(name, tabEl, navEl){
+  activePanel=name;
+  ['log','history','analysis','calendar'].forEach(p=>{
+    document.getElementById('panel-'+p).style.display=p===name?'':'none';
+  });
+  if(tabEl){
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    tabEl.classList.add('active');
+  }
+  if(navEl){
+    document.querySelectorAll('.nav-item').forEach(b=>b.classList.remove('active'));
+    navEl.classList.add('active');
+  }
+  if(name==='history')renderHistory();
+  else if(name==='analysis')renderAnalysis();
+  else if(name==='calendar')renderCalendar();
+}
+
+function renderAll(){
+  renderRecent();
+  if(activePanel==='history')renderHistory();
+  else if(activePanel==='analysis')renderAnalysis();
+  else if(activePanel==='calendar')renderCalendar();
+}
+
+// ─────────────────────────────────────────────────────────
+// INIT
+// ─────────────────────────────────────────────────────────
+initForm();
+renderRecent();
+</script>
+</body>
+</html>
